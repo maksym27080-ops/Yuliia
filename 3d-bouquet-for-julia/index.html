@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7ece6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>For Yuliia — A 3D Bouquet</title>
+  <meta name="description" content="An interactive 3D flower bouquet, our memories & mini-game made specially for Yuliia." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="theme-day">
+  <div id="scene-container" aria-label="Interactive 3D Bouquet for Yuliia"></div>
+
+  <!-- Subtle vignette overlay -->
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- Loading screen -->
+  <div id="loader" class="loader" role="status" aria-live="polite">
+    <div class="loader-inner">
+      <div class="loader-petal-ring"></div>
+      <p class="loader-title">Arranging blooms for Yuliia…</p>
+    </div>
+  </div>
+
+  <!-- Top Bar (Mobile-first flex alignment) -->
+  <div class="top-bar">
+    <header class="hero-header">
+      <span class="eyebrow">A Digital Keepsake</span>
+      <h1 class="title">For <em>Yuliia</em></h1>
+      <p class="subtitle">
+        A bouquet that never fades. Drag to admire or tap any flower for a wish.
+      </p>
+    </header>
+
+    <!-- TV Girl — Lovers Rock Native Audio Player -->
+    <button id="btn-music-toggle" class="music-widget" type="button" title="Play / Pause Lovers Rock by TV Girl" aria-label="Play Lovers Rock by TV Girl">
+      <span class="music-play-btn" aria-hidden="true">
+        <svg id="icon-music-play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+          <polygon points="6 4 20 12 6 20 6 4"></polygon>
+        </svg>
+        <svg id="icon-music-pause" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" hidden>
+          <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+          <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
+      </span>
+
+      <span class="music-meta">
+        <span class="music-eq" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span class="music-info">
+          <span class="music-title">Lovers Rock</span>
+          <span class="music-artist">TV Girl</span>
+        </span>
+      </span>
+    </button>
+  </div>
+
+  <!-- Self-hosted Audio Element (works reliably on iPhone, Android & Vercel) -->
+  <audio id="bg-audio" src="lovers-rock.mp3" loop preload="auto" playsinline></audio>
+
+  <!-- Pinned Polaroid Stack (4 Couple Photos) -->
+  <button id="polaroid-stack" class="polaroid-stack" type="button" title="View all 4 photos of us" aria-label="Pinned stack of 4 photos of us, tap to browse">
+    <span class="polaroid-pin" aria-hidden="true"></span>
+    <span class="polaroid-layer layer-back-2" aria-hidden="true">
+      <img src="us2.jpg" alt="" />
+    </span>
+    <span class="polaroid-layer layer-back-1" aria-hidden="true">
+      <img src="us4.jpg" alt="" />
+    </span>
+    <span class="polaroid-layer layer-front">
+      <span class="polaroid-frame">
+        <img src="us1.jpg" alt="Us together" loading="eager" />
+      </span>
+      <span class="polaroid-caption">us ♡</span>
+      <span class="polaroid-badge">4 photos</span>
+    </span>
+  </button>
+
+  <!-- Floating wish toast when a flower is tapped -->
+  <div id="wish-toast" class="wish-toast" role="status" aria-live="polite">
+    <span class="wish-icon" aria-hidden="true">✦</span>
+    <span id="wish-text" class="wish-text"></span>
+  </div>
+
+  <!-- Bottom glassmorphic controls -->
+  <nav class="controls-dock" aria-label="Bouquet controls">
+    <div class="palette-group" role="group" aria-label="Bouquet color palette">
+      <button class="pill active" data-palette="romance" title="Classic Romance palette">
+        <span class="swatch swatch-romance"></span>
+        <span class="pill-label-full">Classic Romance</span>
+        <span class="pill-label-short">Romance</span>
+      </button>
+      <button class="pill" data-palette="sunset" title="Sunset Peony palette">
+        <span class="swatch swatch-sunset"></span>
+        <span class="pill-label-full">Sunset Peony</span>
+        <span class="pill-label-short">Sunset</span>
+      </button>
+      <button class="pill" data-palette="moonlight" title="Moonlight Garden palette">
+        <span class="swatch swatch-moonlight"></span>
+        <span class="pill-label-full">Moonlight Garden</span>
+        <span class="pill-label-short">Moonlight</span>
+      </button>
+    </div>
+
+    <div class="divider" aria-hidden="true"></div>
+
+    <div class="action-group">
+      <button id="btn-game" class="action-btn game-btn" title="Play our memory card game">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        </svg>
+        <span>Play Game</span>
+      </button>
+
+      <button id="btn-petals" class="action-btn primary" title="Release falling rose petals">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3c2.5 3.5 5 6.2 5 9.5a5 5 0 1 1-10 0C7 9.2 9.5 6.5 12 3z"></path>
+        </svg>
+        <span>Petals</span>
+      </button>
+
+      <button id="btn-lighting" class="action-btn icon-mobile" title="Switch between Daylight and Twilight" aria-label="Switch lighting mode">
+        <svg id="icon-lighting" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <span id="label-lighting">Twilight</span>
+      </button>
+
+      <button id="btn-spin" class="action-btn icon-mobile active-toggle" title="Toggle gentle auto-rotation" aria-label="Toggle auto-rotation" aria-pressed="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+          <polyline points="21 3 21 9 15 9"></polyline>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 4-Photo Gallery Lightbox (Supports touch swipe!) -->
+  <div id="photo-lightbox" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Our photo gallery" hidden>
+    <div class="lightbox-shell">
+      <button id="btn-gallery-prev" class="gallery-nav prev" type="button" aria-label="Previous photo">&#8249;</button>
+
+      <div class="lightbox-polaroid">
+        <button id="btn-close-lightbox" class="modal-close-floating" type="button" aria-label="Close gallery">&times;</button>
+        <div class="lightbox-img-wrap">
+          <img id="lightbox-img" src="us1.jpg" alt="Us together" />
+        </div>
+        <p id="lightbox-caption" class="lightbox-caption">partners in crime ♡</p>
+        <div id="lightbox-dots" class="lightbox-dots" role="tablist" aria-label="Choose photo"></div>
+      </div>
+
+      <button id="btn-gallery-next" class="gallery-nav next" type="button" aria-label="Next photo">&#8250;</button>
+    </div>
+  </div>
+
+  <!-- Couple Memory Mini-Game Modal ("Match Us ♡") -->
+  <div id="game-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="game-heading" hidden>
+    <div class="game-panel">
+      <button id="btn-close-game" class="modal-close-floating" type="button" aria-label="Close game">&times;</button>
+
+      <div class="game-header">
+        <span class="game-eyebrow">Mini-Game For Yuliia</span>
+        <h2 id="game-heading" class="game-title">Match <em>Us</em> ♡</h2>
+        <p class="game-subtitle">Tap cards to match all 6 pairs of our memories.</p>
+      </div>
+
+      <div class="game-stats">
+        <div class="stat-pill">
+          <span class="stat-label">Pairs</span>
+          <strong id="game-pairs">0 / 6</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Moves</span>
+          <strong id="game-moves">0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Time</span>
+          <strong id="game-time">0:00</strong>
+        </div>
+        <button id="btn-game-restart" class="stat-restart" type="button" title="Restart game">Restart</button>
+      </div>
+
+      <div id="game-grid" class="game-grid" aria-label="Memory card board"></div>
+
+      <div id="game-win" class="game-win" hidden>
+        <p class="win-title">You found every memory! ♡</p>
+        <p id="win-summary" class="win-summary">Best duo ever.</p>
+        <button id="btn-play-again" class="action-btn primary" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
